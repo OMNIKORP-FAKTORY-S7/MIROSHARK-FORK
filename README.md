@@ -1,3 +1,19 @@
+# MIROSHARK-FORK
+
+## Origine
+- Fork de : **MiroShark**
+- Auteur : MiroShark
+- Dépôt d'origine : https://github.com/MiroShark/MiroShark
+- Forké le 13.11.2026 par OMNIKORP-FAKTORY, avec tout l'historique et toutes les branches
+
+## Rôle chez OMNIKORP
+Prétendant d'AGENT SOFIA (S7), conservé comme preuve et sauvegarde, et étudié dans la chaîne EXTRACTION, COMPARAISON, FUSION.
+
+## Licence
+AGPL 3.0, inchangée dans le fichier LICENSE.
+
+---
+
 <p align="center">
   <img src="../docs/images/hero-animated.svg" alt="MiroShark — Simulate anything for $1 in under 10 minutes with 100+ grounded agents. The pipeline flows input → build world → swarm → report. Keywords: multi-agent simulation, social simulation, swarm intelligence, agent-based modeling, LLM agents, prediction market, scenario testing." width="100%" />
 </p>
