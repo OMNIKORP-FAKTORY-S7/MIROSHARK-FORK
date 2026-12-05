@@ -10,11 +10,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Each job's time limit is about 2x its p95 job time (queue wait included)
+# over the runs since the uv switch, rounded up to whole minutes, min 2. A
+# slowdown then turns the job red instead of quietly eating CI minutes.
+# Re-measure and raise a limit when a job legitimately grows.
+# GitHub runners, not Blacksmith: this repo is public (free minutes) and every
+# job is under 30 s, so Blacksmith's queue wait was the biggest part of each.
 jobs:
   unit:
-    timeout-minutes: 15
+    timeout-minutes: 2
     name: Backend unit tests
-    runs-on: ${{ github.repository_owner == 'MiroShark' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
@@ -30,7 +36,7 @@ jobs:
       # the downloaded wheels across runs. prune-cache off keeps the pre-built
       # wheels (torch included) in the saved cache; uv's default prunes them.
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
           prune-cache: false
@@ -43,10 +49,15 @@ jobs:
       # Install only the thin dependencies the unit suite needs.
       # The full ``requirements.txt`` pulls in torch/transformers etc., which
       # are not required for the offline unit tests and slow CI cold-start.
+      # pytest-randomly shuffles test order on every run, so a test that leaks
+      # state into another fails here instead of hiding behind file order.
+      # Reproduce a failure locally with the seed it prints:
+      #   pytest -m "not integration" --randomly-seed=<seed>
       - name: Install unit-test dependencies
         run: |
           uv pip install --system --no-config \
             "pytest>=8.0.0" \
+            "pytest-randomly>=3.16.0" \
             pyyaml \
             "openai>=1.0.0" \
             "flask>=3.0.0" \
@@ -63,9 +74,9 @@ jobs:
         run: pytest -m "not integration"
 
   frontend:
-    timeout-minutes: 15
+    timeout-minutes: 2
     name: Frontend build
-    runs-on: ${{ github.repository_owner == 'MiroShark' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
@@ -86,9 +97,9 @@ jobs:
         run: npm run build
 
   camel-smoke:
-    timeout-minutes: 15
+    timeout-minutes: 3
     name: Camel agent smoke test
-    runs-on: ${{ github.repository_owner == 'MiroShark' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
@@ -104,7 +115,7 @@ jobs:
       # the downloaded wheels across runs. prune-cache off keeps the pre-built
       # wheels (torch included) in the saved cache; uv's default prunes them.
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
           prune-cache: false
@@ -145,9 +156,9 @@ jobs:
   # ruff and the i18n scan share one job: each job bills at least a full minute,
   # and both take seconds.
   lint:
-    timeout-minutes: 15
+    timeout-minutes: 2
     name: Lint (ruff + i18n)
-    runs-on: ${{ github.repository_owner == 'MiroShark' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
